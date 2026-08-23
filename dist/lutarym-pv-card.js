@@ -195,7 +195,6 @@ const DEFAULT_CONFIG = {
 class LutarymPvCard extends HTMLElement {
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
     this._built = false;
     this._config = null;
     this._hass = null;
@@ -232,9 +231,7 @@ class LutarymPvCard extends HTMLElement {
       this._setupDemoMode();
     }
 
-    if (this.shadowRoot) {
-      this.shadowRoot.innerHTML = "";
-    }
+    this.innerHTML = "";
 
     if (this._hass) {
       this._render();
@@ -286,6 +283,11 @@ class LutarymPvCard extends HTMLElement {
   }
 
   _buildSvg() {
+    const card = document.createElement("ha-card");
+    
+    const container = document.createElement("div");
+    container.className = "component-container";
+    
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
@@ -468,22 +470,14 @@ class LutarymPvCard extends HTMLElement {
       <text x="${L.W - 100}" y="${L.H - 20}" font-size="10" fill="#999">v${CARD_VERSION}</text>
     `;
 
-    this.shadowRoot.appendChild(svg);
+    container.appendChild(svg);
+    card.appendChild(container);
+    this.appendChild(card);
   }
 
   _buildStyles() {
     const style = document.createElement("style");
     style.textContent = `
-      :host {
-        --card-background: #fafafa;
-      }
-
-      ha-card {
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        border-radius: 12px;
-        background: var(--card-background);
-      }
-
       .pv-diagram {
         width: 100%;
         height: auto;
@@ -493,9 +487,10 @@ class LutarymPvCard extends HTMLElement {
 
       .component-container {
         padding: 16px;
+        background: #fafafa;
       }
 
-      text {
+      .pv-diagram text {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         user-select: none;
       }
@@ -510,7 +505,7 @@ class LutarymPvCard extends HTMLElement {
       }
     `;
 
-    this.shadowRoot.appendChild(style);
+    this.appendChild(style);
   }
 
   /* ---- Update-Logik ---- */
@@ -582,14 +577,14 @@ class LutarymPvCard extends HTMLElement {
   }
 
   _setText(selector, text) {
-    const el = this.shadowRoot.querySelector(selector);
+    const el = this.querySelector(selector);
     if (el) {
       el.textContent = text;
     }
   }
 
   _updateBatteryLevel(capacity) {
-    const el = this.shadowRoot.querySelector(".battery-level");
+    const el = this.querySelector(".battery-level");
     if (el) {
       const width = clamp((capacity / 100) * 116, 2, 116);
       el.setAttribute("width", width.toString());
