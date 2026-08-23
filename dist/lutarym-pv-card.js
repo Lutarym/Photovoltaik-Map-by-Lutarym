@@ -122,9 +122,6 @@ class LutarymPhotovoltaicCard extends HTMLElement {
     }
     this._config = { ...DEFAULT_CONFIG, ...config };
     this._built = false;
-    if (this.shadowRoot) {
-      this.shadowRoot.innerHTML = "";
-    }
   }
 
   set hass(hass) {
