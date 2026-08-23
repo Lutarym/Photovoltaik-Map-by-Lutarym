@@ -1,7 +1,7 @@
 /**
- * lutarym-pv-card
+ * lutarym-photovoltaic-card
  *
- * Photovoltaik-Anlagenschema mit animierten Datenflüssen.
+ * Photovoltaik-Anlagenschema mit animierten Energieflüssen.
  * Fronius Wechselrichter, Batteriespeicher, Verbraucher, Netzanbindung.
  *
  * Autor: Lutarym
@@ -11,57 +11,27 @@
 const CARD_VERSION = "1.0.0";
 
 /* ====================================================================== */
-/*  KONSTANTEN UND KONFIGURATION                                          */
+/*  KONSTANTEN                                                            */
 /* ====================================================================== */
 
 const L = {
   W: 1800,
   H: 900,
-  PV_TOP: 80,
-  PV_BOTTOM: 240,
-  INVERTER_TOP: 80,
-  INVERTER_BOTTOM: 240,
-  WATTPILOT_TOP: 80,
-  WATTPILOT_BOTTOM: 240,
-  HEATPUMP_TOP: 80,
-  HEATPUMP_BOTTOM: 240,
-  BATTERY_TOP: 290,
-  BATTERY_BOTTOM: 470,
-  CONSUMERS_TOP: 520,
-  CONSUMERS_BOTTOM: 720,
-  SECONDARY_TOP: 520,
-  SECONDARY_BOTTOM: 720,
-  GRID_TOP: 520,
-  GRID_BOTTOM: 720,
 };
 
-const POWER_COLORS = {
-  producing: "#FFD700",
-  consuming: "#10b981",
-  charging: "#4B8AFF",
-  discharging: "#FF6B5E",
-  idle: "#C3D0E0",
+const COLORS = {
+  pv: "#FFD700",
+  battery_charge: "#4B8AFF",
+  battery_discharge: "#FF6B5E",
   grid_export: "#51cf66",
   grid_import: "#ff6b6b",
-};
-
-const MODE_LABELS = {
-  producing: "Erzeugung",
-  consuming: "Verbrauch",
-  storing: "Laden",
-  discharging: "Entladen",
-  idle: "Bereit",
-  grid_export: "Einspeisung",
-  grid_import: "Bezug",
+  consumer: "#f59e0b",
+  neutral: "#C3D0E0",
 };
 
 /* ====================================================================== */
 /*  HILFSFUNKTIONEN                                                       */
 /* ====================================================================== */
-
-function clamp(v, lo, hi) {
-  return Math.min(hi, Math.max(lo, v));
-}
 
 function numState(hass, entityId) {
   if (!hass || !entityId) return null;
@@ -77,22 +47,6 @@ function rawState(hass, entityId) {
   return st ? st.state : null;
 }
 
-function attr(hass, entityId, key, fallback) {
-  if (!hass || !entityId) return fallback;
-  const st = hass.states[entityId];
-  if (!st || st.attributes[key] === undefined) return fallback;
-  return st.attributes[key];
-}
-
-function isOn(hass, entityId) {
-  const s = rawState(hass, entityId);
-  if (s === null) return null;
-  if (s === "on" || s === "true") return true;
-  if (s === "off" || s === "false" || s === "unknown" || s === "unavailable") return false;
-  const n = parseFloat(s);
-  return Number.isNaN(n) ? null : n > 0;
-}
-
 function fmt(value, digits) {
   if (value === null || value === undefined || Number.isNaN(value)) return "--";
   return value.toFixed(digits === undefined ? 1 : digits);
@@ -101,505 +55,395 @@ function fmt(value, digits) {
 function formatPower(watts) {
   if (watts === null || watts === undefined || Number.isNaN(watts)) return "--";
   const w = Math.abs(parseFloat(watts));
-  if (w >= 1000) return (w / 1000).toFixed(1) + " kW";
-  return Math.round(w) + " W";
-}
-
-function friendly(hass, entityId) {
-  return attr(hass, entityId, "friendly_name", entityId || "");
-}
-
-function escapeHtml(text) {
-  return String(text === undefined || text === null ? "" : text).replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
-  );
+  if (w >= 1000) return (w / 1000).toFixed(1) + "k";
+  return Math.round(w).toString();
 }
 
 /* ====================================================================== */
-/*  FRONIUS INTEGRATION ERKENNUNG                                         */
+/*  ENTITY MAPPING FÜR FRONIUS UND PV-KOMPONENTEN                        */
 /* ====================================================================== */
 
-const FRONIUS_TOPICS = {
-  pv_power: "sensor.fronius_pv_power",
-  inverter_power: "sensor.fronius_power_real",
-  inverter_efficiency: "sensor.fronius_efficiency",
-  inverter_state: "sensor.fronius_state_text",
-};
-
-const BATTERY_TOPICS = {
-  capacity: "sensor.battery_soc",
-  power: "sensor.battery_power",
-  mode: "sensor.battery_mode",
-  state: "sensor.battery_state",
-  voltage: "sensor.battery_voltage",
-  current: "sensor.battery_current",
-};
-
-const GRID_TOPICS = {
-  import_power: "sensor.grid_import_power",
-  export_power: "sensor.grid_export_power",
-  import_total: "sensor.grid_import_total",
-  export_total: "sensor.grid_export_total",
-  frequency: "sensor.grid_frequency",
-};
-
-const WATTPILOT_TOPICS = {
-  power: "sensor.wattpilot_power",
-  status: "sensor.wattpilot_status",
-  energy_today: "sensor.wattpilot_energy_today",
-  car_connected: "binary_sensor.wattpilot_car_connected",
-};
-
-const HEATPUMP_TOPICS = {
-  power: "sensor.heatpump_power",
-  status: "sensor.heatpump_status",
-  temperature: "sensor.heatpump_temperature",
-  target: "sensor.heatpump_target",
-};
-
-const IMSYS_TOPICS = {
-  power: "sensor.imsys_power",
-  total: "sensor.imsys_total",
-  today: "sensor.imsys_today",
-};
-
-const OTHER_TOPICS = {
-  other_power: "sensor.other_consumers_power",
+const DEFAULT_ENTITIES = {
+  fronius_pv_power: "sensor.fronius_pv_power",
+  fronius_inverter_power: "sensor.fronius_power_real",
+  fronius_efficiency: "sensor.fronius_efficiency",
+  
+  battery_soc: "sensor.battery_soc",
+  battery_power: "sensor.battery_power",
+  
+  wattpilot_power: "sensor.wattpilot_power",
+  wattpilot_status: "sensor.wattpilot_status",
+  
+  heatpump_power: "sensor.heatpump_power",
+  heatpump_status: "sensor.heatpump_status",
+  
+  imsys_power: "sensor.imsys_power",
+  other_consumers: "sensor.other_consumers_power",
+  
   secondary_house_power: "sensor.secondary_house_power",
-  secondary_house_today: "sensor.secondary_house_today",
   secondary_house_temp: "sensor.secondary_house_temperature",
+  
+  grid_import: "sensor.grid_import_power",
+  grid_export: "sensor.grid_export_power",
 };
-
-/* ====================================================================== */
-/*  STANDARD-KONFIGURATION                                               */
-/* ====================================================================== */
 
 const DEFAULT_CONFIG = {
-  type: "custom:lutarym-pv-card",
+  type: "custom:lutarym-photovoltaic-card",
   title: "PV-Anlage",
+  entities: DEFAULT_ENTITIES,
   demo: false,
   animate: true,
-  show_flows: true,
-  show_energy_today: true,
-  scale_power: 10000,
-  decimal_places: 1,
-  update_interval: 5000,
-  entities: {},
 };
 
 /* ====================================================================== */
 /*  KARTE KLASSE                                                          */
 /* ====================================================================== */
 
-class LutarymPvCard extends HTMLElement {
+class LutarymPhotovoltaicCard extends HTMLElement {
   constructor() {
     super();
-    this._built = false;
+    this.attachShadow({ mode: "open" });
     this._config = null;
     this._hass = null;
-    this._demo = null;
-    this._lastUpdate = 0;
-    this._updateInterval = null;
+    this._built = false;
   }
 
-  /* ---- Konfiguration ---- */
-
   static getConfigElement() {
-    return document.createElement("lutarym-pv-card-editor");
+    return document.createElement("lutarym-photovoltaic-card-editor");
   }
 
   static getStubConfig(hass) {
-    return { ...DEFAULT_CONFIG };
+    return DEFAULT_CONFIG;
   }
 
   setConfig(config) {
     if (!config) {
-      throw new Error("Keine Konfiguration angegeben.");
+      throw new Error("Keine Konfiguration");
     }
-
-    this._config = {
-      ...DEFAULT_CONFIG,
-      ...config,
-      entities: { ...config.entities || {} },
-    };
-
+    this._config = { ...DEFAULT_CONFIG, ...config };
     this._built = false;
-    this._lastUpdate = 0;
-
-    if (this._config.demo) {
-      this._setupDemoMode();
-    }
-
-    this.innerHTML = "";
-
-    if (this._hass) {
-      this._render();
+    if (this.shadowRoot) {
+      this.shadowRoot.innerHTML = "";
     }
   }
 
   set hass(hass) {
     this._hass = hass;
-
     if (!this._config) return;
-
-    const now = Date.now();
-    if (now - this._lastUpdate < (this._config.update_interval || 5000)) {
-      return;
+    
+    if (!this._built) {
+      this._render();
+      this._built = true;
     }
-
-    this._lastUpdate = now;
-    this._render();
-  }
-
-  /* ---- Demo-Modus ---- */
-
-  _setupDemoMode() {
-    this._demo = {
-      pv_power: Math.random() * 5000,
-      inverter_power: Math.random() * 5000,
-      battery_capacity: Math.random() * 100,
-      battery_power: (Math.random() - 0.5) * 3000,
-      wattpilot_power: Math.random() * 11000,
-      heatpump_power: Math.random() * 8000,
-      imsys_power: Math.random() * 3000,
-      other_power: Math.random() * 2000,
-      secondary_house_power: Math.random() * 3000,
-      grid_import: Math.random() * 2000,
-      grid_export: Math.random() * 5000,
-    };
-  }
-
-  /* ---- Rendering ---- */
-
-  _render() {
-    if (this._built) return;
-
-    this._buildSvg();
-    this._buildStyles();
-    this._built = true;
-
     this._update();
   }
 
-  _buildSvg() {
+  _render() {
     const card = document.createElement("ha-card");
-    
+    card.setAttribute("header", this._config.title || "PV-Anlage");
+
     const container = document.createElement("div");
-    container.className = "component-container";
-    
+    container.className = "card-content";
+
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${L.W} ${L.H}`);
     svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    svg.setAttribute("class", "pv-diagram");
+    svg.setAttribute("class", "diagram");
 
-    svg.innerHTML = `
-      <defs>
-        <linearGradient id="pvGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
-        </linearGradient>
-        <linearGradient id="batteryGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" style="stop-color:#4B8AFF;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#2E5AC0;stop-opacity:1" />
-        </linearGradient>
-        <linearGradient id="gridGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:#888;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#555;stop-opacity:1" />
-        </linearGradient>
-        <style>
-          @keyframes flowAnimation {
-            0% { stroke-dashoffset: 0; }
-            100% { stroke-dashoffset: 30; }
-          }
-          .flow-line {
-            stroke-dasharray: 5, 5;
-            animation: flowAnimation 1s linear infinite;
-          }
-          @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-          }
-          .pulse {
-            animation: pulse 2s ease-in-out infinite;
-          }
-          @keyframes bubbleRise {
-            0% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-100px); opacity: 0; }
-          }
-          .bubble {
-            animation: bubbleRise 2s ease-out infinite;
-          }
-        </style>
-      </defs>
-
-      <!-- Rahmen -->
-      <rect x="20" y="20" width="${L.W - 40}" height="${L.H - 40}" fill="none" stroke="#ddd" stroke-width="2" rx="10"/>
-      
-      <!-- Titel -->
-      <text x="40" y="50" font-size="24" font-weight="bold" fill="#333">${escapeHtml(this._config.title || "PV-Anlage")}</text>
-
-      <!-- ===== OBERER BEREICH: ERZEUGUNG ===== -->
-      
-      <!-- PV PANEL -->
-      <g class="pv-component">
-        <rect x="60" y="${L.PV_TOP}" width="100" height="140" fill="url(#pvGradient)" stroke="#333" stroke-width="2" rx="5"/>
-        <text x="110" y="210" text-anchor="middle" font-size="12" font-weight="bold">PV Panel</text>
-        <text x="110" y="230" text-anchor="middle" font-size="14" fill="#d97706" font-weight="bold" class="pv-power">-- W</text>
-      </g>
-
-      <!-- FRONIUS WECHSELRICHTER -->
-      <g class="inverter-component">
-        <rect x="200" y="${L.INVERTER_TOP}" width="180" height="160" fill="#f0f0f0" stroke="#666" stroke-width="2" rx="8"/>
-        <text x="290" y="110" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Fronius</text>
-        <text x="290" y="135" text-anchor="middle" font-size="12" fill="#666">Wechselrichter</text>
-        <text x="220" y="165" font-size="11" fill="#333">Leistung:</text>
-        <text x="360" y="165" font-size="13" fill="#d97706" font-weight="bold" class="inverter-power">-- W</text>
-        <text x="220" y="190" font-size="11" fill="#333">Effizienz:</text>
-        <text x="360" y="190" font-size="13" fill="#059669" font-weight="bold" class="inverter-efficiency">-- %</text>
-        <circle cx="240" cy="215" r="6" fill="#10b981" class="inverter-status-light pulse"/>
-        <text x="260" y="220" font-size="12" fill="#333" class="inverter-status">Online</text>
-      </g>
-
-      <!-- WATTPILOT -->
-      <g class="wattpilot-component">
-        <rect x="420" y="${L.WATTPILOT_TOP}" width="140" height="160" fill="#e8f4f8" stroke="#0891b2" stroke-width="2" rx="8"/>
-        <text x="490" y="110" text-anchor="middle" font-size="14" font-weight="bold" fill="#0891b2">Wattpilot</text>
-        <text x="490" y="135" text-anchor="middle" font-size="11" fill="#666">Wallbox</text>
-        <text x="440" y="165" font-size="11" fill="#333">Leistung:</text>
-        <text x="535" y="165" font-size="13" fill="#0891b2" font-weight="bold" class="wattpilot-power">-- W</text>
-        <text x="440" y="190" font-size="11" fill="#333">Status:</text>
-        <text x="535" y="190" font-size="12" fill="#666" class="wattpilot-status">--</text>
-      </g>
-
-      <!-- WÄRMEPUMPE -->
-      <g class="heatpump-component">
-        <rect x="610" y="${L.HEATPUMP_TOP}" width="140" height="160" fill="#fce7f3" stroke="#be185d" stroke-width="2" rx="8"/>
-        <text x="680" y="110" text-anchor="middle" font-size="14" font-weight="bold" fill="#be185d">Wärmepumpe</text>
-        <text x="630" y="165" font-size="11" fill="#333">Leistung:</text>
-        <text x="730" y="165" font-size="13" fill="#be185d" font-weight="bold" class="heatpump-power">-- W</text>
-        <text x="630" y="190" font-size="11" fill="#333">Status:</text>
-        <text x="730" y="190" font-size="12" fill="#666" class="heatpump-status">--</text>
-      </g>
-
-      <!-- ===== MITTLERER BEREICH: SPEICHERUNG ===== -->
-
-      <!-- BATTERIE -->
-      <g class="battery-component">
-        <rect x="800" y="${L.BATTERY_TOP}" width="160" height="180" fill="url(#batteryGradient)" stroke="#1e40af" stroke-width="2" rx="8"/>
-        <text x="880" y="320" text-anchor="middle" font-size="14" font-weight="bold" fill="white">Batterie</text>
-        
-        <!-- Kapazitäts-Balken -->
-        <rect x="820" y="350" width="120" height="30" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2" rx="5"/>
-        <rect x="822" y="352" width="116" height="26" fill="rgba(0,255,0,0.3)" rx="3" class="battery-level"/>
-        
-        <text x="880" y="415" text-anchor="middle" font-size="12" fill="white" class="battery-capacity">-- %</text>
-        <text x="880" y="435" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.8)">Kapazität</text>
-        <text x="820" y="465" font-size="11" fill="white">Leistung:</text>
-        <text x="950" y="465" font-size="12" fill="#10b981" font-weight="bold" class="battery-power">-- W</text>
-      </g>
-
-      <!-- ===== UNTERER BEREICH: VERBRAUCH ===== -->
-
-      <!-- VERBRAUCHER -->
-      <g class="consumers-component">
-        <rect x="60" y="${L.CONSUMERS_TOP}" width="200" height="200" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" rx="8"/>
-        <text x="160" y="550" text-anchor="middle" font-size="14" font-weight="bold" fill="#b45309">Verbraucher</text>
-        
-        <rect x="80" y="570" width="160" height="50" fill="rgba(255,255,255,0.7)" stroke="#f59e0b" stroke-width="1" rx="4"/>
-        <text x="100" y="590" font-size="11" fill="#333">Imsys Stromzähler</text>
-        <text x="290" y="590" font-size="12" fill="#f59e0b" font-weight="bold" class="imsys-power">-- W</text>
-        
-        <rect x="80" y="630" width="160" height="50" fill="rgba(255,255,255,0.7)" stroke="#f59e0b" stroke-width="1" rx="4"/>
-        <text x="100" y="650" font-size="11" fill="#333">Sonstige</text>
-        <text x="290" y="650" font-size="12" fill="#f59e0b" font-weight="bold" class="other-consumers">-- W</text>
-      </g>
-
-      <!-- NEBENHAUS -->
-      <g class="secondary-component">
-        <rect x="320" y="${L.SECONDARY_TOP}" width="200" height="200" fill="#dbeafe" stroke="#0284c7" stroke-width="2" rx="8"/>
-        <text x="420" y="550" text-anchor="middle" font-size="14" font-weight="bold" fill="#075985">Nebenhaus</text>
-        
-        <rect x="340" y="570" width="160" height="50" fill="rgba(255,255,255,0.7)" stroke="#0284c7" stroke-width="1" rx="4"/>
-        <text x="360" y="590" font-size="11" fill="#333">Verbrauch</text>
-        <text x="490" y="590" font-size="12" fill="#0284c7" font-weight="bold" class="secondary-power">-- W</text>
-        
-        <rect x="340" y="630" width="160" height="50" fill="rgba(255,255,255,0.7)" stroke="#0284c7" stroke-width="1" rx="4"/>
-        <text x="360" y="650" font-size="11" fill="#333">Temperatur</text>
-        <text x="490" y="650" font-size="12" fill="#0284c7" font-weight="bold" class="secondary-temp">-- °C</text>
-      </g>
-
-      <!-- STROMZÄHLER / NETZ -->
-      <g class="grid-component">
-        <rect x="600" y="${L.GRID_TOP}" width="380" height="200" fill="url(#gridGradient)" stroke="#444" stroke-width="2" rx="8"/>
-        <text x="790" y="550" text-anchor="middle" font-size="14" font-weight="bold" fill="white">Stromzähler / Netz</text>
-        
-        <rect x="620" y="570" width="160" height="60" fill="rgba(0,0,0,0.2)" stroke="rgba(255,255,255,0.5)" stroke-width="1" rx="4"/>
-        <text x="640" y="595" font-size="12" fill="white" font-weight="bold">Netzstrom Bezug</text>
-        <text x="760" y="595" font-size="13" fill="#ff6b6b" font-weight="bold" class="grid-import">-- W</text>
-        
-        <rect x="820" y="570" width="160" height="60" fill="rgba(0,0,0,0.2)" stroke="rgba(255,255,255,0.5)" stroke-width="1" rx="4"/>
-        <text x="840" y="595" font-size="12" fill="white" font-weight="bold">Einspeisung</text>
-        <text x="960" y="595" font-size="13" fill="#51cf66" font-weight="bold" class="grid-export">-- W</text>
-        
-        <rect x="1020" y="570" width="140" height="60" fill="rgba(0,0,0,0.2)" stroke="rgba(255,255,255,0.5)" stroke-width="1" rx="4"/>
-        <text x="1040" y="595" font-size="12" fill="white" font-weight="bold">Eigenverbrauch</text>
-        <text x="1090" y="615" font-size="13" fill="#ffd700" font-weight="bold" class="self-consumption">-- %</text>
-      </g>
-
-      <!-- FLUSSLINIEN (animiert) -->
-      <line x1="160" y1="220" x2="290" y2="160" stroke="#ffc44d" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="220" y="180" font-size="11" fill="#f59e0b" font-weight="bold" class="flow-pv-to-inv">0 W</text>
-
-      <line x1="380" y1="160" x2="880" y2="290" stroke="#4B8AFF" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="600" y="210" font-size="11" fill="#2563eb" font-weight="bold" class="flow-inv-to-bat">0 W</text>
-
-      <line x1="880" y1="470" x2="260" y2="520" stroke="#10b981" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="550" y="490" font-size="11" fill="#059669" font-weight="bold" class="flow-bat-to-con">0 W</text>
-
-      <line x1="290" y1="240" x2="160" y2="520" stroke="#ffc44d" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="210" y="370" font-size="11" fill="#f59e0b" font-weight="bold" class="flow-inv-to-con">0 W</text>
-
-      <line x1="380" y1="240" x2="700" y2="520" stroke="#51cf66" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="530" y="370" font-size="11" fill="#059669" font-weight="bold" class="flow-to-grid">0 W</text>
-
-      <line x1="850" y1="520" x2="400" y2="280" stroke="#ff6b6b" stroke-width="3" class="flow-line" opacity="0.7"/>
-      <text x="600" y="380" font-size="11" fill="#dc2626" font-weight="bold" class="flow-from-grid">0 W</text>
-
-      <!-- Version -->
-      <text x="${L.W - 100}" y="${L.H - 20}" font-size="10" fill="#999">v${CARD_VERSION}</text>
-    `;
+    svg.innerHTML = this._buildSvgContent();
 
     container.appendChild(svg);
     card.appendChild(container);
-    this.appendChild(card);
-  }
 
-  _buildStyles() {
     const style = document.createElement("style");
     style.textContent = `
-      .pv-diagram {
-        width: 100%;
-        height: auto;
-        max-width: 1800px;
-        display: block;
+      ha-card {
+        overflow: hidden;
       }
 
-      .component-container {
+      .card-content {
         padding: 16px;
         background: #fafafa;
       }
 
-      .pv-diagram text {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        user-select: none;
+      .diagram {
+        width: 100%;
+        height: auto;
+        display: block;
       }
 
-      .pulse {
-        animation: pulse 2s ease-in-out infinite;
+      @keyframes flow {
+        0% { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: 30; }
+      }
+
+      .flow-line {
+        stroke-dasharray: 5, 5;
+        animation: flow 1s linear infinite;
       }
 
       @keyframes pulse {
         0%, 100% { opacity: 1; }
         50% { opacity: 0.6; }
       }
+
+      .pulse {
+        animation: pulse 2s ease-in-out infinite;
+      }
     `;
 
-    this.appendChild(style);
+    this.shadowRoot.appendChild(card);
+    this.shadowRoot.appendChild(style);
   }
 
-  /* ---- Update-Logik ---- */
+  _buildSvgContent() {
+    return `
+      <defs>
+        <linearGradient id="pvGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
+        </linearGradient>
+        <linearGradient id="batteryGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#4B8AFF;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#2E5AC0;stop-opacity:1" />
+        </linearGradient>
+        <linearGradient id="gridGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#888;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#555;stop-opacity:1" />
+        </linearGradient>
+        <style>
+          @keyframes flow {
+            0% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: 30; }
+          }
+          .flow-line {
+            stroke-dasharray: 5, 5;
+            animation: flow 1s linear infinite;
+          }
+          @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+          }
+          .pulse { animation: pulse 2s ease-in-out infinite; }
+        </style>
+      </defs>
+
+      <!-- Rahmen -->
+      <rect x="20" y="20" width="1760" height="860" fill="none" stroke="#ddd" stroke-width="2" rx="10"/>
+      
+      <!-- Titel -->
+      <text x="40" y="50" font-size="20" font-weight="bold" fill="#333">PV-Anlage Übersicht</text>
+
+      <!-- ========== OBEN: ERZEUGUNG ========== -->
+
+      <!-- PV-PANEL -->
+      <g>
+        <rect x="60" y="80" width="100" height="120" fill="url(#pvGrad)" stroke="#333" stroke-width="2" rx="5"/>
+        <text x="110" y="150" text-anchor="middle" font-size="12" fill="#333">PV Panel</text>
+        <text x="110" y="170" text-anchor="middle" font-size="14" fill="#d97706" font-weight="bold" class="pv-power">-- W</text>
+      </g>
+
+      <!-- FRONIUS -->
+      <g>
+        <rect x="220" y="80" width="160" height="120" fill="#f0f0f0" stroke="#666" stroke-width="2" rx="8"/>
+        <text x="300" y="105" text-anchor="middle" font-size="13" font-weight="bold">Fronius</text>
+        <text x="300" y="125" text-anchor="middle" font-size="11" fill="#666">Wechselrichter</text>
+        <text x="240" y="150" font-size="10" fill="#333">Leistung:</text>
+        <text x="350" y="150" font-size="11" fill="#d97706" font-weight="bold" class="inv-power">-- W</text>
+        <circle cx="260" cy="170" r="5" fill="#10b981" class="inv-status pulse"/>
+      </g>
+
+      <!-- WATTPILOT -->
+      <g>
+        <rect x="440" y="80" width="140" height="120" fill="#e8f4f8" stroke="#0891b2" stroke-width="2" rx="8"/>
+        <text x="510" y="105" text-anchor="middle" font-size="12" font-weight="bold" fill="#0891b2">Wattpilot</text>
+        <text x="510" y="125" text-anchor="middle" font-size="10" fill="#666">Wallbox</text>
+        <text x="460" y="150" font-size="10" fill="#333">Leistung:</text>
+        <text x="560" y="150" font-size="11" fill="#0891b2" font-weight="bold" class="wtp-power">-- W</text>
+      </g>
+
+      <!-- WÄRMEPUMPE -->
+      <g>
+        <rect x="640" y="80" width="140" height="120" fill="#fce7f3" stroke="#be185d" stroke-width="2" rx="8"/>
+        <text x="710" y="105" text-anchor="middle" font-size="12" font-weight="bold" fill="#be185d">Wärmepumpe</text>
+        <text x="660" y="150" font-size="10" fill="#333">Leistung:</text>
+        <text x="760" y="150" font-size="11" fill="#be185d" font-weight="bold" class="hp-power">-- W</text>
+      </g>
+
+      <!-- ========== MITTE: SPEICHERUNG ========== -->
+
+      <!-- BATTERIE -->
+      <g>
+        <rect x="880" y="280" width="140" height="160" fill="url(#batteryGrad)" stroke="#1e40af" stroke-width="2" rx="8"/>
+        <text x="950" y="305" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Batterie</text>
+        
+        <!-- Kapazitäts-Balken -->
+        <rect x="895" y="330" width="110" height="25" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2" rx="4"/>
+        <rect x="897" y="332" width="106" height="21" fill="rgba(0,255,0,0.4)" rx="3" class="bat-level"/>
+        
+        <text x="950" y="390" text-anchor="middle" font-size="11" fill="white" class="bat-soc">-- %</text>
+        <text x="895" y="415" font-size="10" fill="white">Power:</text>
+        <text x="1020" y="415" font-size="10" fill="#10b981" class="bat-power">-- W</text>
+      </g>
+
+      <!-- ========== UNTEN: VERBRAUCH ========== -->
+
+      <!-- VERBRAUCHER -->
+      <g>
+        <rect x="60" y="520" width="180" height="160" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" rx="8"/>
+        <text x="150" y="545" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">Verbraucher</text>
+        
+        <rect x="75" y="560" width="150" height="45" fill="rgba(255,255,255,0.8)" stroke="#f59e0b" stroke-width="1" rx="3"/>
+        <text x="85" y="575" font-size="9" fill="#333">Imsys</text>
+        <text x="200" y="575" font-size="10" fill="#f59e0b" font-weight="bold" class="imsys-power">-- W</text>
+        
+        <rect x="75" y="620" width="150" height="45" fill="rgba(255,255,255,0.8)" stroke="#f59e0b" stroke-width="1" rx="3"/>
+        <text x="85" y="635" font-size="9" fill="#333">Sonstige</text>
+        <text x="200" y="635" font-size="10" fill="#f59e0b" font-weight="bold" class="other-power">-- W</text>
+      </g>
+
+      <!-- NEBENHAUS -->
+      <g>
+        <rect x="310" y="520" width="180" height="160" fill="#dbeafe" stroke="#0284c7" stroke-width="2" rx="8"/>
+        <text x="400" y="545" text-anchor="middle" font-size="11" font-weight="bold" fill="#075985">Nebenhaus</text>
+        
+        <rect x="325" y="560" width="150" height="45" fill="rgba(255,255,255,0.8)" stroke="#0284c7" stroke-width="1" rx="3"/>
+        <text x="335" y="575" font-size="9" fill="#333">Verbrauch</text>
+        <text x="450" y="575" font-size="10" fill="#0284c7" font-weight="bold" class="sec-power">-- W</text>
+        
+        <rect x="325" y="620" width="150" height="45" fill="rgba(255,255,255,0.8)" stroke="#0284c7" stroke-width="1" rx="3"/>
+        <text x="335" y="635" font-size="9" fill="#333">Temperatur</text>
+        <text x="450" y="635" font-size="10" fill="#0284c7" font-weight="bold" class="sec-temp">-- °C</text>
+      </g>
+
+      <!-- NETZ -->
+      <g>
+        <rect x="650" y="520" width="330" height="160" fill="url(#gridGrad)" stroke="#444" stroke-width="2" rx="8"/>
+        <text x="815" y="545" text-anchor="middle" font-size="11" font-weight="bold" fill="white">Stromzähler / Netz</text>
+        
+        <rect x="665" y="560" width="150" height="45" fill="rgba(0,0,0,0.3)" stroke="rgba(255,255,255,0.4)" stroke-width="1" rx="3"/>
+        <text x="675" y="575" font-size="9" fill="white" font-weight="bold">Bezug</text>
+        <text x="800" y="575" font-size="10" fill="#ff6b6b" font-weight="bold" class="grid-import">-- W</text>
+        
+        <rect x="835" y="560" width="130" height="45" fill="rgba(0,0,0,0.3)" stroke="rgba(255,255,255,0.4)" stroke-width="1" rx="3"/>
+        <text x="845" y="575" font-size="9" fill="white" font-weight="bold">Einspeisung</text>
+        <text x="950" y="575" font-size="10" fill="#51cf66" font-weight="bold" class="grid-export">-- W</text>
+      </g>
+
+      <!-- ========== ENERGIE-FLÜSSE ========== -->
+      <!-- PV -> Inverter -->
+      <line x1="160" y1="140" x2="220" y2="120" stroke="#ffc44d" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Inverter -> Batterie -->
+      <line x1="380" y1="120" x2="880" y2="340" stroke="#4B8AFF" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Batterie -> Verbraucher -->
+      <line x1="880" y1="440" x2="240" y2="520" stroke="#10b981" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Inverter -> Verbraucher -->
+      <line x1="300" y1="200" x2="150" y2="520" stroke="#ffc44d" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Inverter -> Netz (Export) -->
+      <line x1="380" y1="200" x2="815" y2="520" stroke="#51cf66" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Netz -> Verbraucher (Import) -->
+      <line x1="665" y1="500" x2="400" y2="240" stroke="#ff6b6b" stroke-width="2" class="flow-line" opacity="0.8"/>
+
+      <!-- Version -->
+      <text x="1700" y="870" font-size="9" fill="#999">v${CARD_VERSION}</text>
+    `;
+  }
 
   _update() {
-    if (!this._hass) return;
+    const ent = this._config.entities || {};
 
-    const entities = this._config.entities || {};
-
-    // Daten auslesen
-    const pvPower = this._demo ? this._demo.pv_power : numState(this._hass, entities.pv_power) || 0;
-    const inverterPower = this._demo ? this._demo.inverter_power : numState(this._hass, entities.inverter_power) || 0;
-    const inverterEfficiency = this._demo ? 96 : numState(this._hass, entities.inverter_efficiency) || 0;
+    const pvPower = numState(this._hass, ent.fronius_pv_power) || 0;
+    const invPower = numState(this._hass, ent.fronius_inverter_power) || 0;
+    const invEff = numState(this._hass, ent.fronius_efficiency) || 0;
     
-    const wattpilotPower = this._demo ? this._demo.wattpilot_power : numState(this._hass, entities.wattpilot_power) || 0;
-    const wattpilotStatus = this._demo ? "Laden" : rawState(this._hass, entities.wattpilot_status) || "--";
+    const wtpPower = numState(this._hass, ent.wattpilot_power) || 0;
+    const hpPower = numState(this._hass, ent.heatpump_power) || 0;
     
-    const heatpumpPower = this._demo ? this._demo.heatpump_power : numState(this._hass, entities.heatpump_power) || 0;
-    const heatpumpStatus = this._demo ? "An" : rawState(this._hass, entities.heatpump_status) || "--";
+    const batSoc = numState(this._hass, ent.battery_soc) || 0;
+    const batPower = numState(this._hass, ent.battery_power) || 0;
     
-    const batteryCapacity = this._demo ? this._demo.battery_capacity : numState(this._hass, entities.battery_capacity) || 0;
-    const batteryPower = this._demo ? this._demo.battery_power : numState(this._hass, entities.battery_power) || 0;
+    const imsysPower = numState(this._hass, ent.imsys_power) || 0;
+    const otherPower = numState(this._hass, ent.other_consumers) || 0;
+    const secPower = numState(this._hass, ent.secondary_house_power) || 0;
+    const secTemp = numState(this._hass, ent.secondary_house_temp) || 0;
     
-    const imsysPower = this._demo ? this._demo.imsys_power : numState(this._hass, entities.imsys_power) || 0;
-    const otherConsumers = this._demo ? this._demo.other_power : numState(this._hass, entities.other_power) || 0;
+    const gridImport = numState(this._hass, ent.grid_import) || 0;
+    const gridExport = numState(this._hass, ent.grid_export) || 0;
+
+    // DOM Updates
+    this._setText(".pv-power", formatPower(pvPower) + " W");
+    this._setText(".inv-power", formatPower(invPower) + " W");
+    this._setText(".wtp-power", formatPower(wtpPower) + " W");
+    this._setText(".hp-power", formatPower(hpPower) + " W");
     
-    const secondaryHousePower = this._demo ? this._demo.secondary_house_power : numState(this._hass, entities.secondary_house_power) || 0;
-    const secondaryHouseTemp = this._demo ? "22.5" : fmt(numState(this._hass, entities.secondary_house_temp) || 0, 1);
+    this._setText(".bat-soc", fmt(batSoc, 0) + " %");
+    this._setText(".bat-power", formatPower(Math.abs(batPower)) + " W");
     
-    const gridImport = this._demo ? this._demo.grid_import : numState(this._hass, entities.grid_import) || 0;
-    const gridExport = this._demo ? this._demo.grid_export : numState(this._hass, entities.grid_export) || 0;
+    this._setText(".imsys-power", formatPower(imsysPower) + " W");
+    this._setText(".other-power", formatPower(otherPower) + " W");
+    this._setText(".sec-power", formatPower(secPower) + " W");
+    this._setText(".sec-temp", fmt(secTemp, 1) + " °C");
+    
+    this._setText(".grid-import", formatPower(gridImport) + " W");
+    this._setText(".grid-export", formatPower(gridExport) + " W");
 
-    // Berechnungen
-    const totalConsumed = Math.abs(imsysPower) + Math.abs(otherConsumers) + Math.abs(heatpumpPower) + Math.abs(wattpilotPower) + Math.abs(secondaryHousePower);
-    const selfConsumption = pvPower > 0 ? Math.round((totalConsumed / pvPower) * 100) : 0;
+    // Battery Level Bar
+    const batLevelEl = this.shadowRoot.querySelector(".bat-level");
+    if (batLevelEl) {
+      const width = Math.max(2, Math.min(106, (batSoc / 100) * 106));
+      batLevelEl.setAttribute("width", width);
+    }
 
-    // DOM-Updates
-    this._setText(".pv-power", formatPower(pvPower));
-    this._setText(".inverter-power", formatPower(inverterPower));
-    this._setText(".inverter-efficiency", fmt(inverterEfficiency, 1) + " %");
-    this._setText(".inverter-status", inverterPower > 100 ? "Online" : "Offline");
-
-    this._setText(".wattpilot-power", formatPower(wattpilotPower));
-    this._setText(".wattpilot-status", escapeHtml(wattpilotStatus));
-
-    this._setText(".heatpump-power", formatPower(heatpumpPower));
-    this._setText(".heatpump-status", escapeHtml(heatpumpStatus));
-
-    this._setText(".battery-capacity", fmt(batteryCapacity, 0) + " %");
-    this._setText(".battery-power", formatPower(Math.abs(batteryPower)));
-    this._updateBatteryLevel(batteryCapacity);
-
-    this._setText(".imsys-power", formatPower(imsysPower));
-    this._setText(".other-consumers", formatPower(otherConsumers));
-    this._setText(".secondary-power", formatPower(secondaryHousePower));
-    this._setText(".secondary-temp", escapeHtml(secondaryHouseTemp) + " °C");
-
-    this._setText(".grid-import", formatPower(gridImport));
-    this._setText(".grid-export", formatPower(gridExport));
-    this._setText(".self-consumption", selfConsumption + " %");
-
-    // Flow-Linien
-    this._setText(".flow-pv-to-inv", formatPower(pvPower));
-    this._setText(".flow-inv-to-bat", batteryPower > 0 ? "+" + formatPower(batteryPower) : formatPower(batteryPower));
-    this._setText(".flow-bat-to-con", formatPower(Math.max(0, batteryPower * -1)));
-    this._setText(".flow-inv-to-con", formatPower(totalConsumed));
-    this._setText(".flow-to-grid", formatPower(gridExport));
-    this._setText(".flow-from-grid", formatPower(gridImport));
+    // Status Light
+    const statusLight = this.shadowRoot.querySelector(".inv-status");
+    if (statusLight) {
+      statusLight.setAttribute("fill", invPower > 100 ? "#10b981" : "#6b7280");
+    }
   }
 
   _setText(selector, text) {
-    const el = this.querySelector(selector);
-    if (el) {
-      el.textContent = text;
-    }
+    const el = this.shadowRoot.querySelector(selector);
+    if (el) el.textContent = text;
   }
-
-  _updateBatteryLevel(capacity) {
-    const el = this.querySelector(".battery-level");
-    if (el) {
-      const width = clamp((capacity / 100) * 116, 2, 116);
-      el.setAttribute("width", width.toString());
-    }
-  }
-
-  /* ---- Hilfsfunktionen ---- */
 
   getCardSize() {
     return 4;
   }
+}
 
-  static getConfigElement() {
-    return document.createElement("lutarym-pv-card-editor");
+/* ====================================================================== */
+/*  EDITOR                                                               */
+/* ====================================================================== */
+
+class LutarymPhotovoltaicCardEditor extends HTMLElement {
+  setHass(hass) {
+    this.hass = hass;
+  }
+
+  setConfig(config) {
+    this.config = config;
+  }
+
+  connectedCallback() {
+    this.innerHTML = `
+      <div style="padding: 16px; color: #333;">
+        <p style="margin: 0 0 16px 0; font-size: 14px;">
+          <strong>Lutarym Photovoltaik Card</strong><br/>
+          Konfigurieren Sie die Entitäten im YAML.
+        </p>
+      </div>
+    `;
   }
 }
 
-customElements.define("lutarym-pv-card", LutarymPvCard);
+/* ====================================================================== */
+/*  REGISTRIERUNG                                                        */
+/* ====================================================================== */
+
+customElements.define("lutarym-photovoltaic-card", LutarymPhotovoltaicCard);
+customElements.define("lutarym-photovoltaic-card-editor", LutarymPhotovoltaicCardEditor);
