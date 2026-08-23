@@ -1,0 +1,9 @@
+{
+  "name": "Lutarym PV Card",
+  "homeassistant": "2023.8.0",
+  "documentation": "https://github.com/Lutarym/lutarym-pv-card",
+  "issues": "https://github.com/Lutarym/lutarym-pv-card/issues",
+  "repo": "Lutarym/lutarym-pv-card",
+  "requirements": [],
+  "version": "1.0.0"
+}
