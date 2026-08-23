@@ -5,5 +5,6 @@
   "issues": "https://github.com/Lutarym/lutarym-pv-card/issues",
   "repo": "Lutarym/lutarym-pv-card",
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "filename": "dist/lutarym-pv-card.js"
 }
