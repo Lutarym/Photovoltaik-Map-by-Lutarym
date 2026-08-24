@@ -18,8 +18,9 @@ class LutarymPhotovoltaicCard extends HTMLElement {
   set hass(hass) {
     this.hass = hass;
     
-    if (!this.shadowRoot.innerHTML) {
+    if (!this._rendered) {
       this.render();
+      this._rendered = true;
     }
     this.update();
   }
