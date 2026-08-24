@@ -1,10 +1,6 @@
 {
-  "name": "Lutarym PV Card",
-  "homeassistant": "2023.8.0",
-  "documentation": "https://github.com/Lutarym/lutarym-pv-card",
-  "issues": "https://github.com/Lutarym/lutarym-pv-card/issues",
-  "repo": "Lutarym/lutarym-pv-card",
-  "requirements": [],
-  "version": "1.0.0",
-  "filename": "dist/lutarym-pv-card.js"
+  "name": "Photovoltaik Map by Lutarym",
+  "filename": "lutarym-pv-card.js",
+  "render_readme": true,
+  "homeassistant": "2023.8.0"
 }
