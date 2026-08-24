@@ -8,7 +8,7 @@
  * Version: 2.0.0
  */
 
-const PV_CARD_VERSION = "2.0.0";
+const PV_CARD_VERSION = "2.1.0";
 
 /* ====================================================================== */
 /*  PALETTE                                                               */
@@ -45,8 +45,9 @@ const FELDER = [
   ["heatpump_power", "Waermepumpe", "Shelly PM Leistung in W"],
   ["wattpilot_power", "Wattpilot", "Ladeleistung in W"],
   ["wattpilot_car", "Fahrzeug verbunden", "optional, binary_sensor"],
-  ["house_power", "Sonstige Verbraucher", "Leistung in W"],
+  ["house_power", "Hausverbrauch gesamt", "Summe aller Verbraucher im Haus in W"],
   ["secondary_power", "Nebenhaus", "Shelly PM Leistung in W"],
+  ["other_power", "Uebrige Verbraucher", "optional, sonst wird der Rest berechnet"],
 ];
 
 /* ====================================================================== */
@@ -138,7 +139,7 @@ function zeichneWechselrichter(x, y) {
       <text x="59" y="120" text-anchor="middle" class="klein" fill="${P.muted}" id="t-wr-eff">Standby</text>
       ${schlitze.join("")}
       <rect x="30" y="186" width="58" height="10" rx="5" fill="${P.deep}" stroke="${P.edgeFaint}" stroke-width="1"/>
-      <text x="59" y="222" text-anchor="middle" class="titel">Wechselrichter</text>
+      <text x="59" y="-12" text-anchor="middle" class="titel">Wechselrichter</text>
     </g>`;
 }
 
@@ -197,7 +198,7 @@ function zeichneWallbox(x, y) {
       <path id="kabel" d="M46 60 C 66 60, 60 96, 84 92" fill="none"
             stroke="${P.edgeSoft}" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
       <text x="23" y="118" text-anchor="middle" class="wert" fill="${P.blue}" id="t-wb">--</text>
-      <text x="23" y="-8" text-anchor="middle" class="titel">Wallbox</text>
+      <text x="23" y="138" text-anchor="middle" class="titel">Wallbox</text>
     </g>`;
 }
 
@@ -218,7 +219,7 @@ function zeichneWaermepumpe(x, y) {
       <rect x="88" y="22" width="14" height="4" rx="2" fill="${P.edgeSoft}" opacity="0.5"/>
       <rect x="88" y="32" width="14" height="4" rx="2" fill="${P.edgeSoft}" opacity="0.35"/>
       <text x="59" y="108" text-anchor="middle" class="wert" fill="${P.sun}" id="t-wp">--</text>
-      <text x="59" y="-8" text-anchor="middle" class="titel">Waermepumpe</text>
+      <text x="59" y="128" text-anchor="middle" class="titel">Waermepumpe</text>
     </g>`;
 }
 
@@ -236,7 +237,48 @@ function zeichneHaus(x, y, id, titel) {
       <rect x="52" y="66" width="18" height="32" rx="2" fill="${P.bodyDark}" stroke="${P.edgeFaint}" stroke-width="1"/>
       <circle cx="66" cy="83" r="1.6" fill="${P.steel}"/>
       <text x="60" y="120" text-anchor="middle" class="wert" fill="${P.ink}" id="t-${id}">--</text>
-      <text x="60" y="-10" text-anchor="middle" class="titel">${titel}</text>
+      <text x="60" y="140" text-anchor="middle" class="titel">${titel}</text>
+    </g>`;
+}
+
+/** Haupthaus als uebergeordnete Ebene. */
+function zeichneHaupthaus(x, y) {
+  const fenster = [];
+  for (let i = 0; i < 3; i++) {
+    fenster.push(`
+      <rect x="${34 + i * 50}" y="92" width="30" height="24" rx="2"
+            fill="#0F1723" stroke="${P.edgeFaint}" stroke-width="1"/>
+      <rect class="fenster" data-haus="haus" x="${35 + i * 50}" y="93" width="28" height="22" rx="2"
+            fill="${P.amber}" opacity="0.12"/>`);
+  }
+  return `
+    <g transform="translate(${x},${y})" id="g-haupthaus">
+      <path d="M0 72 L100 0 L200 72 Z" fill="#202B3B" stroke="${P.edge}" stroke-width="2"/>
+      <rect x="18" y="72" width="164" height="98" rx="4" fill="${P.body}" stroke="${P.edge}" stroke-width="2"/>
+      <rect x="150" y="14" width="16" height="26" rx="2" fill="${P.bodyDark}" stroke="${P.edge}" stroke-width="1.5"/>
+      ${fenster.join("")}
+      <text x="100" y="140" text-anchor="middle" class="wert" fill="${P.ink}" id="t-haus">--</text>
+      <text x="100" y="157" text-anchor="middle" class="klein" fill="${P.muted}">Hausverbrauch gesamt</text>
+    </g>`;
+}
+
+/** Unterverteiler fuer die uebrigen Verbraucher. */
+function zeichneVerteiler(x, y) {
+  const schalter = [];
+  for (let i = 0; i < 5; i++) {
+    schalter.push(`
+      <rect x="${16 + i * 18}" y="22" width="12" height="30" rx="2"
+            fill="${P.deep}" stroke="${P.edgeFaint}" stroke-width="1"/>
+      <rect x="${18 + i * 18}" y="26" width="8" height="10" rx="1" fill="${P.steel}" opacity="0.6"/>`);
+  }
+  return `
+    <g transform="translate(${x},${y})" id="g-rest">
+      <rect x="0" y="0" width="118" height="84" rx="6" fill="${P.body}" stroke="${P.edge}" stroke-width="2"/>
+      <rect x="8" y="12" width="102" height="50" rx="4" fill="#0F1723" stroke="${P.edgeFaint}" stroke-width="1"/>
+      ${schalter.join("")}
+      <rect x="16" y="66" width="86" height="6" rx="3" fill="${P.edgeSoft}" opacity="0.45"/>
+      <text x="59" y="108" text-anchor="middle" class="wert" fill="${P.ink}" id="t-rest">--</text>
+      <text x="59" y="128" text-anchor="middle" class="titel">Uebrige</text>
     </g>`;
 }
 
@@ -259,9 +301,9 @@ function zeichneNetz(x, y) {
       <circle cx="126" cy="94" r="4" fill="${P.deep}" stroke="${P.edgeFaint}" stroke-width="1"/>
       <circle cx="126" cy="94" r="2" fill="${P.red}" id="netz-led"/>
       <text x="152" y="98" text-anchor="middle" class="klein" fill="${P.muted}">Zaehler</text>
-      <text x="88" y="140" text-anchor="middle" class="wert" fill="${P.red}" id="t-bezug">--</text>
-      <text x="88" y="158" text-anchor="middle" class="wert" fill="${P.green}" id="t-einsp">--</text>
-      <text x="88" y="-8" text-anchor="middle" class="titel">Netzanschluss</text>
+      <text x="182" y="60" class="wert" fill="${P.red}" id="t-bezug">--</text>
+      <text x="182" y="84" class="wert" fill="${P.green}" id="t-einsp">--</text>
+      <text x="88" y="-20" text-anchor="middle" class="titel">Netzanschluss</text>
     </g>`;
 }
 
@@ -328,7 +370,7 @@ class LutarymPvCard extends HTMLElement {
             <span class="lpv-titel">${escHtml(this._config.title || "Photovoltaik")}</span>
             <span class="lpv-bilanz" id="bilanz">--</span>
           </div>
-          <svg viewBox="0 0 1000 720" role="img" aria-label="Anlagenschema Photovoltaik">
+          <svg viewBox="0 0 1000 800" role="img" aria-label="Anlagenschema Photovoltaik">
             <defs>
               <linearGradient id="glanz" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#8FB6DE" stop-opacity="0.30"/>
@@ -338,34 +380,38 @@ class LutarymPvCard extends HTMLElement {
             </defs>
 
             ${zeichneDach(60, 76)}
-            ${zeichneWechselrichter(441, 40)}
-            ${zeichneBatterie(790, 60)}
-            ${zeichneNetz(60, 372)}
-            ${zeichneWaermepumpe(74, 566)}
-            ${zeichneWallbox(300, 566)}
-            ${zeichneHaus(560, 556, "haus", "Hauptverbrauch")}
-            ${zeichneHaus(800, 556, "neben", "Nebenhaus")}
+            ${zeichneWechselrichter(441, 60)}
+            ${zeichneBatterie(790, 80)}
+            ${zeichneNetz(60, 392)}
+            ${zeichneHaupthaus(400, 330)}
+            ${zeichneWaermepumpe(74, 606)}
+            ${zeichneWallbox(300, 606)}
+            ${zeichneVerteiler(561, 606)}
+            ${zeichneHaus(800, 606, "neben", "Nebenhaus")}
 
-            <path class="leitung" d="M286 138 L441 138"/>
-            <path class="leitung" d="M559 138 L790 138"/>
-            <path class="leitung" d="M500 238 L500 300 L148 300 L148 372"/>
-            <path class="leitung" d="M500 238 L500 500 M133 500 L878 500"/>
-            <path class="leitung" d="M133 500 L133 566"/>
-            <path class="leitung" d="M323 500 L323 570"/>
-            <path class="leitung" d="M620 500 L620 556"/>
-            <path class="leitung" d="M878 500 L878 556"/>
+            <path class="leitung" d="M286 158 L441 158"/>
+            <path class="leitung" d="M559 158 L790 158"/>
+            <path class="leitung" d="M470 258 L470 306 L203 306 L203 416"/>
+            <path class="leitung" d="M500 258 L500 330"/>
+            <path class="leitung" d="M500 500 L500 552 M133 552 L860 552"/>
+            <path class="leitung" d="M133 552 L133 606"/>
+            <path class="leitung" d="M323 552 L323 610"/>
+            <path class="leitung" d="M620 552 L620 606"/>
+            <path class="leitung" d="M860 552 L860 606"/>
 
-            <path class="fluss" id="f-pv"   d="M286 138 L441 138"/>
-            <path class="fluss" id="f-bat"  d="M559 138 L790 138"/>
-            <path class="fluss" id="f-netz" d="M500 238 L500 300 L148 300 L148 372"/>
-            <path class="fluss" id="f-last" d="M500 238 L500 500"/>
-            <path class="fluss" id="f-wp"   d="M133 500 L133 566"/>
-            <path class="fluss" id="f-wb"   d="M323 500 L323 570"/>
-            <path class="fluss" id="f-haus" d="M620 500 L620 556"/>
-            <path class="fluss" id="f-neb"  d="M878 500 L878 556"/>
+            <path class="fluss" id="f-pv"   d="M286 158 L441 158"/>
+            <path class="fluss" id="f-bat"  d="M559 158 L790 158"/>
+            <path class="fluss" id="f-netz" d="M470 258 L470 306 L203 306 L203 416"/>
+            <path class="fluss" id="f-last" d="M500 258 L500 330"/>
+            <path class="fluss" id="f-vert" d="M500 500 L500 552"/>
+            <path class="fluss" id="f-wp"   d="M133 552 L133 606"/>
+            <path class="fluss" id="f-wb"   d="M323 552 L323 610"/>
+            <path class="fluss" id="f-rest" d="M620 552 L620 606"/>
+            <path class="fluss" id="f-neb"  d="M860 552 L860 606"/>
 
-            <text x="176" y="120" text-anchor="middle" class="wert" fill="${P.sun}" id="t-pv">--</text>
-            <text x="988" y="712" text-anchor="end" class="fuss">v${PV_CARD_VERSION}</text>
+            <text x="176" y="222" text-anchor="middle" class="wert" fill="${P.sun}" id="t-pv">--</text>
+            <text x="176" y="240" text-anchor="middle" class="klein" fill="${P.muted}">Dachanlage</text>
+            <text x="988" y="790" text-anchor="end" class="fuss">v${PV_CARD_VERSION}</text>
           </svg>
         </div>
       </ha-card>`;
@@ -387,9 +433,9 @@ class LutarymPvCard extends HTMLElement {
       .lpv-titel { font-size: 17px; font-weight: 600; }
       .lpv-bilanz { font-size: 13px; color: ${P.muted}; }
       svg { width: 100%; height: auto; display: block; }
-      .titel { font-size: 15px; font-weight: 600; fill: ${P.ink}; font-family: inherit; }
-      .wert { font-size: 19px; font-weight: 700; font-family: inherit; }
-      .klein { font-size: 12px; font-family: inherit; }
+      .titel { font-size: 13px; font-weight: 600; fill: ${P.ink}; font-family: inherit; }
+      .wert { font-size: 15px; font-weight: 700; font-family: inherit; }
+      .klein { font-size: 11px; font-family: inherit; }
       .fuss { font-size: 11px; fill: ${P.muted}; font-family: inherit; }
 
       .leitung {
@@ -461,6 +507,25 @@ class LutarymPvCard extends HTMLElement {
     this._t("t-wb", watt(wb));
     this._t("t-haus", watt(haus));
     this._t("t-neben", watt(neben));
+
+    /* Der Hauswert erfasst alles im Haus. Die Geraete mit eigenem Shelly
+       werden abgezogen, uebrig bleibt der Rest im Unterverteiler. Ist eine
+       eigene Entitaet dafuer hinterlegt, hat diese Vorrang. */
+    const dazu = (an, wert) => (an === false ? 0 : wert || 0);
+    let rest = zahl(this._hass, e.other_power);
+    if (rest === null) {
+      rest =
+        haus === null
+          ? null
+          : Math.max(
+              0,
+              haus -
+                dazu(this._config.haus_enthaelt_wp, wp) -
+                dazu(this._config.haus_enthaelt_wb, wb) -
+                dazu(this._config.haus_enthaelt_neben, neben)
+            );
+    }
+    this._t("t-rest", watt(rest));
     this._t("t-bezug", "Bezug " + watt(bezug));
     this._t("t-einsp", "Einspeisung " + watt(einsp));
     this._t("t-zaehler", zStand === null ? "--" : Math.round(zStand) + " kWh");
@@ -507,7 +572,7 @@ class LutarymPvCard extends HTMLElement {
 
     this.shadowRoot.querySelectorAll(".fenster").forEach((f) => {
       const welches = f.getAttribute("data-haus");
-      const wert = welches === "neben" ? neben : haus;
+      const wert = welches === "neben" ? neben : rest;
       f.setAttribute("opacity", (wert || 0) > g ? "0.8" : "0.12");
     });
 
@@ -517,11 +582,17 @@ class LutarymPvCard extends HTMLElement {
     this._fluss("f-pv", (pv || 0) > g, P.sun);
     this._fluss("f-bat", laedt || entlaedt, laedt ? P.blue : P.sun);
     this._fluss("f-netz", (bezug || 0) > g || (einsp || 0) > g, (einsp || 0) > g ? P.green : P.red);
-    const last = (wp || 0) + (wb || 0) + (haus || 0) + (neben || 0);
+    const aussen =
+      (this._config.haus_enthaelt_neben === false ? neben || 0 : 0) +
+      (this._config.haus_enthaelt_wp === false ? wp || 0 : 0) +
+      (this._config.haus_enthaelt_wb === false ? wb || 0 : 0);
+    const last = (haus || 0) + aussen;
+
     this._fluss("f-last", last > g, P.sun);
+    this._fluss("f-vert", last > g, P.sun);
     this._fluss("f-wp", (wp || 0) > g, P.sun);
     this._fluss("f-wb", (wb || 0) > g, P.blue);
-    this._fluss("f-haus", (haus || 0) > g, P.sun);
+    this._fluss("f-rest", (rest || 0) > g, P.sun);
     this._fluss("f-neb", (neben || 0) > g, P.sun);
 
     const bilanz =
@@ -554,12 +625,18 @@ class LutarymPvCardEditor extends HTMLElement {
   }
 
   set hass(hass) {
+    const ersterAufruf = !this._hass;
     this._hass = hass;
     if (!this._gebaut) {
       this._bauen();
       this._gebaut = true;
+      this._werteSetzen();
+      return;
     }
-    this._werteSetzen();
+    /* Nur einmal die Vorschlagsliste fuellen. Die Eingabefelder werden hier
+       bewusst nicht angefasst, sonst wuerde jede Zustandsaenderung in Home
+       Assistant die gerade getippte Eingabe ueberschreiben. */
+    if (ersterAufruf) this._listeFuellen();
   }
 
   get hass() {
@@ -595,6 +672,23 @@ class LutarymPvCardEditor extends HTMLElement {
           </div>
         </div>
         <div class="ed-group">
+          <h3>Im Hausverbrauch enthalten</h3>
+          <p class="ed-note">Angekreuztes wird vom Hausverbrauch abgezogen.
+          Was uebrig bleibt, steht im Unterverteiler.</p>
+          <div class="ed-row ed-check">
+            <input type="checkbox" data-feld="haus_enthaelt_wp" data-oben="1"/>
+            <span>Waermepumpe</span>
+          </div>
+          <div class="ed-row ed-check">
+            <input type="checkbox" data-feld="haus_enthaelt_wb" data-oben="1"/>
+            <span>Wallbox</span>
+          </div>
+          <div class="ed-row ed-check">
+            <input type="checkbox" data-feld="haus_enthaelt_neben" data-oben="1"/>
+            <span>Nebenhaus</span>
+          </div>
+        </div>
+        <div class="ed-group">
           <h3>Entitaeten</h3>
           ${zeilen}
         </div>
@@ -608,23 +702,33 @@ class LutarymPvCardEditor extends HTMLElement {
       inp.addEventListener("blur", () => this._geaendert(inp));
     });
 
+    this._listeFuellen();
+  }
+
+  _listeFuellen() {
     const liste = this.shadowRoot.getElementById("lpv-entities");
-    if (liste && this._hass) {
-      liste.innerHTML = Object.keys(this._hass.states)
-        .filter((id) => id.startsWith("sensor.") || id.startsWith("binary_sensor."))
-        .sort()
-        .map((id) => `<option value="${escHtml(id)}"></option>`)
-        .join("");
-    }
+    if (!liste || !this._hass) return;
+    liste.innerHTML = Object.keys(this._hass.states)
+      .filter((id) => id.startsWith("sensor.") || id.startsWith("binary_sensor."))
+      .sort()
+      .map((id) => `<option value="${escHtml(id)}"></option>`)
+      .join("");
   }
 
   _werteSetzen() {
     const ent = this._config.entities || {};
+    const aktiv = this.shadowRoot.activeElement;
     this.shadowRoot.querySelectorAll("input").forEach((inp) => {
       const feld = inp.getAttribute("data-feld");
       const oben = inp.getAttribute("data-oben") === "1";
       const wert = oben ? this._config[feld] : ent[feld];
-      inp.value = wert === undefined || wert === null ? "" : wert;
+      if (inp.type === "checkbox") {
+        inp.checked = wert !== false;
+        return;
+      }
+      const neu = wert === undefined || wert === null ? "" : String(wert);
+      /* Ein Feld, in dem gerade getippt wird, bleibt unberuehrt. */
+      if (inp !== aktiv && inp.value !== neu) inp.value = neu;
       if (!oben) {
         const fehlt = Boolean(inp.value) && this._hass && !this._hass.states[inp.value];
         inp.classList.toggle("is-missing", Boolean(fehlt));
@@ -638,7 +742,9 @@ class LutarymPvCardEditor extends HTMLElement {
     const roh = inp.value.trim();
     const neu = { ...this._config, entities: { ...(this._config.entities || {}) } };
 
-    if (oben) {
+    if (inp.type === "checkbox") {
+      neu[feld] = inp.checked;
+    } else if (oben) {
       if (roh === "") delete neu[feld];
       else neu[feld] = inp.type === "number" ? Number(roh) : roh;
     } else if (roh === "") {
@@ -690,6 +796,8 @@ class LutarymPvCardEditor extends HTMLElement {
         color: var(--primary-text-color, ${P.ink});
       }
       input.is-missing { border-color: ${P.red}; }
+      .ed-check { grid-template-columns: auto 1fr; }
+      input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary-color, #5A9BD8); }
       .ed-note {
         margin: 0; font-size: 12px; line-height: 1.5;
         color: var(--secondary-text-color, #8A94A6);
