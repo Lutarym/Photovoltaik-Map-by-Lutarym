@@ -34,6 +34,82 @@ const P = {
   glass: "#3A4658",
 };
 
+// ---------- Sprachen ----------
+// Die deutschen Texte stehen im Code und sind zugleich die Schlüssel in TEXTS.
+// Reihenfolge der Übersetzungen: Englisch, Französisch, Japanisch.
+// Maßgeblich ist die Sprache in Home Assistant, für alle übrigen gilt Englisch.
+const TEXT_LANGS = ['en', 'fr', 'ja'];
+const TEXTS = {
+  'Photovoltaik': ['Photovoltaics', 'Photovoltaïque', '太陽光発電'],
+  'Keine Konfiguration vorhanden.': ['No configuration available.', 'Aucune configuration disponible.', '設定がありません。'],
+  'Anlagenschema Photovoltaik': ['Photovoltaic system diagram', 'Schéma de l’installation photovoltaïque', '太陽光発電システム図'],
+  'Dachanlage': ['Roof system', 'Toiture PV', '屋根設備'],
+  'Wechselrichter': ['Inverter', 'Onduleur', 'インバーター'],
+  'Standby': ['Standby', 'En veille', '待機中'],
+  'in Betrieb': ['running', 'en service', '運転中'],
+  'Bereit': ['Ready', 'Prêt', '待機中'],
+  'Batteriespeicher': ['Battery storage', 'Batterie', '蓄電池'],
+  'Wallbox': ['Wallbox', 'Borne', '充電器'],
+  'Waermepumpe': ['Heat pump', 'Pompe à chaleur', 'ヒートポンプ'],
+  'Hausverbrauch gesamt': ['Total house consumption', 'Consommation totale', '家全体の消費'],
+  'Uebrige': ['Other', 'Autres', 'その他'],
+  'Zaehler': ['Meter', 'Compteur', 'メーター'],
+  'Netzanschluss': ['Grid connection', 'Réseau', '系統接続'],
+  'Nebenhaus': ['Annex', 'Annexe', '離れ'],
+  'PV-Erzeugung': ['PV generation', 'Production PV', 'PV発電'],
+  'Leistung der Dachanlage in W': ['Power of the roof system in W', 'Puissance de l’installation en toiture en W', '屋根設備の電力(W)'],
+  'Ausgangsleistung in W': ['Output power in W', 'Puissance de sortie en W', '出力電力(W)'],
+  'Batterie Ladestand': ['Battery state of charge', 'Niveau de la batterie', '蓄電池の残量'],
+  'Ladestand in Prozent': ['State of charge in percent', 'Niveau de charge en pourcentage', '残量(%)'],
+  'Batterie Leistung': ['Battery power', 'Puissance de la batterie', '蓄電池の電力'],
+  'positiv laedt, negativ entlaedt': ['positive charges, negative discharges', 'positif = charge, négatif = décharge', '正の値は充電、負の値は放電'],
+  'Netzbezug': ['Grid draw', 'Soutirage du réseau', '買電'],
+  'Bezug aus dem Netz in W': ['Power drawn from the grid in W', 'Puissance soutirée du réseau en W', '系統からの買電電力(W)'],
+  'Netzeinspeisung': ['Grid feed-in', 'Injection réseau', '売電'],
+  'Einspeisung in W': ['Feed-in in W', 'Injection en W', '売電電力(W)'],
+  'Zaehlerstand': ['Meter reading', 'Relevé du compteur', 'メーター指示値'],
+  'Imsys Zaehlerstand in kWh': ['Smart meter reading in kWh', 'Relevé du compteur intelligent en kWh', 'スマートメーターの指示値(kWh)'],
+  'Shelly PM Leistung in W': ['Shelly PM power in W', 'Puissance Shelly PM en W', 'Shelly PMの電力(W)'],
+  'Ladeleistung in W': ['Charging power in W', 'Puissance de charge en W', '充電電力(W)'],
+  'Fahrzeug verbunden': ['Car connected', 'Véhicule connecté', '車両接続'],
+  'optional, binary_sensor': ['optional, binary_sensor', 'facultatif, binary_sensor', '任意、binary_sensor'],
+  'Summe aller Verbraucher im Haus in W': ['Sum of all consumers in the house in W', 'Somme de tous les consommateurs de la maison en W', '家の全消費機器の合計(W)'],
+  'Uebrige Verbraucher': ['Other consumers', 'Autres consommateurs', 'その他の消費機器'],
+  'optional, sonst wird der Rest berechnet': ['optional, otherwise the remainder is calculated', 'facultatif, sinon le reste est calculé', '任意、未設定の場合は残りを計算'],
+  'Bezug {w}': ['Draw {w}', 'Soutirage {w}', '買電 {w}'],
+  'Einspeisung {w}': ['Feed-in {w}', 'Injection {w}', '売電 {w}'],
+  'Netzbezug {w}': ['Grid draw {w}', 'Soutirage {w}', '買電 {w}'],
+  'Verbrauch {w}': ['Consumption {w}', 'Consommation {w}', '消費 {w}'],
+  'laedt {w}': ['charging {w}', 'charge {w}', '充電 {w}'],
+  'entlaedt {w}': ['discharging {w}', 'décharge {w}', '放電 {w}'],
+  'ausgeglichen': ['balanced', 'équilibré', '均衡'],
+  'Darstellung': ['Display', 'Affichage', '表示'],
+  'Titel': ['Title', 'Titre', 'タイトル'],
+  'Ueberschrift der Karte': ['Heading of the card', 'Titre de la carte', 'カードの見出し'],
+  'Schwelle': ['Threshold', 'Seuil', 'しきい値'],
+  'ab wieviel Watt gilt etwas als aktiv': ['from how many watts something counts as active', 'puissance à partir de laquelle un élément est actif', '何W以上で動作中とみなすか'],
+  'Wallbox maximal': ['Wallbox maximum', 'Maximum de la borne', '充電器の最大値'],
+  'fuer den Ladebalken am Fahrzeug, in W': ['for the charging bar on the car, in W', 'pour la barre de charge du véhicule, en W', '車両の充電バー用(W)'],
+  'Im Hausverbrauch enthalten': ['Included in the house consumption', 'Inclus dans la consommation de la maison', '家の消費に含まれるもの'],
+  'Angekreuztes wird vom Hausverbrauch abgezogen.\n          Was uebrig bleibt, steht im Unterverteiler.': ['Checked items are subtracted from the house consumption. What remains is shown in the sub-distribution.', 'Les éléments cochés sont déduits de la consommation de la maison. Le reste est affiché dans le tableau divisionnaire.', 'チェックした項目は家の消費から差し引かれます。残りは分電盤に表示されます。'],
+  'Entitaeten': ['Entities', 'Entités', 'エンティティ'],
+  'Leere Felder bleiben in der Karte auf zwei Strichen stehen.\n        Ein roter Rahmen bedeutet, dass es diese Entitaet nicht gibt.': ['Empty fields show two dashes in the card. A red border means that this entity does not exist.', 'Les champs vides affichent deux tirets dans la carte. Un cadre rouge signifie que cette entité n’existe pas.', '空の欄はカードで2本のダッシュとして表示されます。赤い枠はそのエンティティが存在しないことを示します。'],
+  'Anlagenschema der Photovoltaik mit Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug und Netzanschluss.': ['Photovoltaic system diagram with roof system, inverter, battery tower, wallbox with car and grid connection.', 'Schéma photovoltaïque avec toiture, onduleur, batterie, borne avec véhicule et raccordement au réseau.', '屋根設備、インバーター、蓄電池、車両付き充電器、系統接続を示す太陽光発電システム図。'],
+};
+let uiHass = null;
+function uiLang() {
+  const hass = uiHass || document.querySelector('home-assistant')?.hass;
+  const raw = hass?.locale?.language || hass?.language || navigator.language || 'en';
+  const short = String(raw).slice(0, 2).toLowerCase();
+  return short === 'de' || TEXT_LANGS.includes(short) ? short : 'en';
+}
+function T(text, vars) {
+  const i = TEXT_LANGS.indexOf(uiLang());
+  let out = (i >= 0 && TEXTS[text]?.[i]) || text;
+  for (const key in vars) out = out.split(`{${key}}`).join(vars[key]);
+  return out;
+}
+
 const FELDER = [
   ["pv_power", "PV-Erzeugung", "Leistung der Dachanlage in W"],
   ["inverter_power", "Wechselrichter", "Ausgangsleistung in W"],
@@ -75,7 +151,7 @@ function anIstAn(hass, id) {
 function watt(v) {
   if (v === null) return "--";
   const a = Math.abs(v);
-  if (a >= 1000) return (a / 1000).toFixed(2).replace(".", ",") + " kW";
+  if (a >= 1000) return (a / 1000).toFixed(2).replace(".", ["de", "fr"].includes(uiLang()) ? "," : ".") + " kW";
   return Math.round(a) + " W";
 }
 
@@ -136,10 +212,10 @@ function zeichneWechselrichter(x, y) {
       <circle cx="92" cy="32" r="4" fill="${P.muted}" id="wr-led"/>
       <rect x="14" y="76" width="90" height="58" rx="8" fill="#0F1723" stroke="${P.edgeFaint}" stroke-width="1"/>
       <text x="59" y="100" text-anchor="middle" class="wert" fill="${P.sun}" id="t-wr">--</text>
-      <text x="59" y="120" text-anchor="middle" class="klein" fill="${P.muted}" id="t-wr-eff">Standby</text>
+      <text x="59" y="120" text-anchor="middle" class="klein" fill="${P.muted}" id="t-wr-eff">${T('Standby')}</text>
       ${schlitze.join("")}
       <rect x="30" y="186" width="58" height="10" rx="5" fill="${P.deep}" stroke="${P.edgeFaint}" stroke-width="1"/>
-      <text x="59" y="-12" text-anchor="middle" class="titel">Wechselrichter</text>
+      <text x="59" y="-12" text-anchor="middle" class="titel">${T('Wechselrichter')}</text>
     </g>`;
 }
 
@@ -168,8 +244,8 @@ function zeichneBatterie(x, y) {
       ${module.join("")}
       <rect x="0" y="216" width="120" height="12" rx="4" fill="${P.bodyDark}" stroke="${P.edge}" stroke-width="1.5"/>
       <text x="60" y="252" text-anchor="middle" class="wert" fill="${P.ink}" id="t-bat">--</text>
-      <text x="60" y="270" text-anchor="middle" class="klein" fill="${P.muted}" id="t-bat-mod">Bereit</text>
-      <text x="60" y="-12" text-anchor="middle" class="titel">Batteriespeicher</text>
+      <text x="60" y="270" text-anchor="middle" class="klein" fill="${P.muted}" id="t-bat-mod">${T('Bereit')}</text>
+      <text x="60" y="-12" text-anchor="middle" class="titel">${T('Batteriespeicher')}</text>
     </g>`;
 }
 
@@ -198,7 +274,7 @@ function zeichneWallbox(x, y) {
       <path id="kabel" d="M46 60 C 66 60, 60 96, 84 92" fill="none"
             stroke="${P.edgeSoft}" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
       <text x="23" y="118" text-anchor="middle" class="wert" fill="${P.blue}" id="t-wb">--</text>
-      <text x="23" y="138" text-anchor="middle" class="titel">Wallbox</text>
+      <text x="23" y="138" text-anchor="middle" class="titel">${T('Wallbox')}</text>
     </g>`;
 }
 
@@ -219,7 +295,7 @@ function zeichneWaermepumpe(x, y) {
       <rect x="88" y="22" width="14" height="4" rx="2" fill="${P.edgeSoft}" opacity="0.5"/>
       <rect x="88" y="32" width="14" height="4" rx="2" fill="${P.edgeSoft}" opacity="0.35"/>
       <text x="59" y="108" text-anchor="middle" class="wert" fill="${P.sun}" id="t-wp">--</text>
-      <text x="59" y="128" text-anchor="middle" class="titel">Waermepumpe</text>
+      <text x="59" y="128" text-anchor="middle" class="titel">${T('Waermepumpe')}</text>
     </g>`;
 }
 
@@ -258,7 +334,7 @@ function zeichneHaupthaus(x, y) {
       <rect x="150" y="14" width="16" height="26" rx="2" fill="${P.bodyDark}" stroke="${P.edge}" stroke-width="1.5"/>
       ${fenster.join("")}
       <text x="100" y="140" text-anchor="middle" class="wert" fill="${P.ink}" id="t-haus">--</text>
-      <text x="100" y="157" text-anchor="middle" class="klein" fill="${P.muted}">Hausverbrauch gesamt</text>
+      <text x="100" y="157" text-anchor="middle" class="klein" fill="${P.muted}">${T('Hausverbrauch gesamt')}</text>
     </g>`;
 }
 
@@ -278,7 +354,7 @@ function zeichneVerteiler(x, y) {
       ${schalter.join("")}
       <rect x="16" y="66" width="86" height="6" rx="3" fill="${P.edgeSoft}" opacity="0.45"/>
       <text x="59" y="108" text-anchor="middle" class="wert" fill="${P.ink}" id="t-rest">--</text>
-      <text x="59" y="128" text-anchor="middle" class="titel">Uebrige</text>
+      <text x="59" y="128" text-anchor="middle" class="titel">${T('Uebrige')}</text>
     </g>`;
 }
 
@@ -300,10 +376,10 @@ function zeichneNetz(x, y) {
       <text x="143" y="72" text-anchor="middle" class="klein" fill="${P.green}" id="t-zaehler">--</text>
       <circle cx="126" cy="94" r="4" fill="${P.deep}" stroke="${P.edgeFaint}" stroke-width="1"/>
       <circle cx="126" cy="94" r="2" fill="${P.red}" id="netz-led"/>
-      <text x="152" y="98" text-anchor="middle" class="klein" fill="${P.muted}">Zaehler</text>
+      <text x="152" y="98" text-anchor="middle" class="klein" fill="${P.muted}">${T('Zaehler')}</text>
       <text x="182" y="60" class="wert" fill="${P.red}" id="t-bezug">--</text>
       <text x="182" y="84" class="wert" fill="${P.green}" id="t-einsp">--</text>
-      <text x="88" y="-20" text-anchor="middle" class="titel">Netzanschluss</text>
+      <text x="88" y="-20" text-anchor="middle" class="titel">${T('Netzanschluss')}</text>
     </g>`;
 }
 
@@ -327,12 +403,12 @@ class LutarymPvCard extends HTMLElement {
   static getStubConfig() {
     const e = {};
     FELDER.forEach(([k]) => (e[k] = ""));
-    return { type: "custom:lutarym-pv-card", title: "Photovoltaik", entities: e };
+    return { type: "custom:lutarym-pv-card", title: T('Photovoltaik'), entities: e };
   }
 
   setConfig(config) {
-    if (!config) throw new Error("Keine Konfiguration vorhanden.");
-    this._config = { title: "Photovoltaik", entities: {}, ...config };
+    if (!config) throw new Error(T('Keine Konfiguration vorhanden.'));
+    this._config = { title: T('Photovoltaik'), entities: {}, ...config };
     this._gebaut = false;
     this.shadowRoot.innerHTML = "";
     if (this._hass) {
@@ -344,6 +420,9 @@ class LutarymPvCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    uiHass = hass;
+    /* Andere Sprache: die Karte neu aufbauen */
+    if (this._sprache !== uiLang()) this._gebaut = false;
     if (!this._gebaut) {
       this._bauen();
       this._gebaut = true;
@@ -362,15 +441,16 @@ class LutarymPvCard extends HTMLElement {
   /* -------------------- Aufbau -------------------- */
 
   _bauen() {
+    this._sprache = uiLang();
     this.shadowRoot.innerHTML = `
       <style>${this._css()}</style>
       <ha-card>
         <div class="lpv">
           <div class="lpv-kopf">
-            <span class="lpv-titel">${escHtml(this._config.title || "Photovoltaik")}</span>
+            <span class="lpv-titel">${escHtml(this._config.title || T('Photovoltaik'))}</span>
             <span class="lpv-bilanz" id="bilanz">--</span>
           </div>
-          <svg viewBox="0 0 1000 800" role="img" aria-label="Anlagenschema Photovoltaik">
+          <svg viewBox="0 0 1000 800" role="img" aria-label="${T('Anlagenschema Photovoltaik')}">
             <defs>
               <linearGradient id="glanz" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#8FB6DE" stop-opacity="0.30"/>
@@ -387,7 +467,7 @@ class LutarymPvCard extends HTMLElement {
             ${zeichneWaermepumpe(74, 606)}
             ${zeichneWallbox(300, 606)}
             ${zeichneVerteiler(561, 606)}
-            ${zeichneHaus(800, 606, "neben", "Nebenhaus")}
+            ${zeichneHaus(800, 606, "neben", T('Nebenhaus'))}
 
             <path class="leitung" d="M286 158 L441 158"/>
             <path class="leitung" d="M559 158 L790 158"/>
@@ -410,7 +490,7 @@ class LutarymPvCard extends HTMLElement {
             <path class="fluss" id="f-neb"  d="M860 552 L860 606"/>
 
             <text x="176" y="222" text-anchor="middle" class="wert" fill="${P.sun}" id="t-pv">--</text>
-            <text x="176" y="240" text-anchor="middle" class="klein" fill="${P.muted}">Dachanlage</text>
+            <text x="176" y="240" text-anchor="middle" class="klein" fill="${P.muted}">${T('Dachanlage')}</text>
             <text x="988" y="790" text-anchor="end" class="fuss">v${PV_CARD_VERSION}</text>
           </svg>
         </div>
@@ -526,15 +606,15 @@ class LutarymPvCard extends HTMLElement {
             );
     }
     this._t("t-rest", watt(rest));
-    this._t("t-bezug", "Bezug " + watt(bezug));
-    this._t("t-einsp", "Einspeisung " + watt(einsp));
+    this._t("t-bezug", T("Bezug {w}", { w: watt(bezug) }));
+    this._t("t-einsp", T("Einspeisung {w}", { w: watt(einsp) }));
     this._t("t-zaehler", zStand === null ? "--" : Math.round(zStand) + " kWh");
     this._t("t-bat", soc === null ? "--" : Math.round(soc) + " %");
 
     const wrAn = (wr || 0) > g;
     const led = this.shadowRoot.getElementById("wr-led");
     if (led) led.setAttribute("fill", wrAn ? P.green : P.muted);
-    this._t("t-wr-eff", wrAn ? "in Betrieb" : "Standby", P.muted);
+    this._t("t-wr-eff", wrAn ? T('in Betrieb') : T('Standby'), P.muted);
 
     const sonne = this.shadowRoot.getElementById("sonne-kern");
     if (sonne) sonne.setAttribute("opacity", (pv || 0) > g ? "0.85" : "0.18");
@@ -550,7 +630,11 @@ class LutarymPvCard extends HTMLElement {
     if (bLed) bLed.setAttribute("fill", laedt ? P.green : entlaedt ? P.sun : P.blue);
     this._t(
       "t-bat-mod",
-      laedt ? "laedt " + watt(batP) : entlaedt ? "entlaedt " + watt(batP) : "Bereit",
+      laedt
+        ? T("laedt {w}", { w: watt(batP) })
+        : entlaedt
+        ? T("entlaedt {w}", { w: watt(batP) })
+        : T('Bereit'),
       P.muted
     );
 
@@ -597,12 +681,12 @@ class LutarymPvCard extends HTMLElement {
 
     const bilanz =
       (einsp || 0) > g
-        ? "Einspeisung " + watt(einsp)
+        ? T("Einspeisung {w}", { w: watt(einsp) })
         : (bezug || 0) > g
-        ? "Netzbezug " + watt(bezug)
-        : "ausgeglichen";
+        ? T("Netzbezug {w}", { w: watt(bezug) })
+        : T('ausgeglichen');
     const kopf = this.shadowRoot.getElementById("bilanz");
-    if (kopf) kopf.textContent = "Verbrauch " + watt(last) + " \u00b7 " + bilanz;
+    if (kopf) kopf.textContent = T("Verbrauch {w}", { w: watt(last) }) + " \u00b7 " + bilanz;
   }
 }
 
@@ -620,7 +704,7 @@ class LutarymPvCardEditor extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = { title: "Photovoltaik", entities: {}, ...config };
+    this._config = { title: T('Photovoltaik'), entities: {}, ...config };
     if (this._gebaut) this._werteSetzen();
   }
 
@@ -644,10 +728,11 @@ class LutarymPvCardEditor extends HTMLElement {
   }
 
   _bauen() {
+    this._sprache = uiLang();
     const zeilen = FELDER.map(
       ([schluessel, beschriftung, hinweis]) => `
         <div class="ed-row">
-          <span>${escHtml(beschriftung)}<em>${escHtml(hinweis)}</em></span>
+          <span>${escHtml(T(beschriftung))}<em>${escHtml(T(hinweis))}</em></span>
           <input type="text" list="lpv-entities" data-feld="${schluessel}"
                  placeholder="sensor." autocomplete="off"/>
         </div>`
@@ -657,43 +742,41 @@ class LutarymPvCardEditor extends HTMLElement {
       <style>${this._css()}</style>
       <div class="ed">
         <div class="ed-group">
-          <h3>Darstellung</h3>
+          <h3>${T('Darstellung')}</h3>
           <div class="ed-row">
-            <span>Titel<em>Ueberschrift der Karte</em></span>
+            <span>${T('Titel')}<em>${T('Ueberschrift der Karte')}</em></span>
             <input type="text" data-feld="title" data-oben="1"/>
           </div>
           <div class="ed-row">
-            <span>Schwelle<em>ab wieviel Watt gilt etwas als aktiv</em></span>
+            <span>${T('Schwelle')}<em>${T('ab wieviel Watt gilt etwas als aktiv')}</em></span>
             <input type="number" min="0" step="1" data-feld="schwelle" data-oben="1"/>
           </div>
           <div class="ed-row">
-            <span>Wallbox maximal<em>fuer den Ladebalken am Fahrzeug, in W</em></span>
+            <span>${T('Wallbox maximal')}<em>${T('fuer den Ladebalken am Fahrzeug, in W')}</em></span>
             <input type="number" min="0" step="100" data-feld="wallbox_max" data-oben="1"/>
           </div>
         </div>
         <div class="ed-group">
-          <h3>Im Hausverbrauch enthalten</h3>
-          <p class="ed-note">Angekreuztes wird vom Hausverbrauch abgezogen.
-          Was uebrig bleibt, steht im Unterverteiler.</p>
+          <h3>${T('Im Hausverbrauch enthalten')}</h3>
+          <p class="ed-note">${T('Angekreuztes wird vom Hausverbrauch abgezogen.\n          Was uebrig bleibt, steht im Unterverteiler.')}</p>
           <div class="ed-row ed-check">
             <input type="checkbox" data-feld="haus_enthaelt_wp" data-oben="1"/>
-            <span>Waermepumpe</span>
+            <span>${T('Waermepumpe')}</span>
           </div>
           <div class="ed-row ed-check">
             <input type="checkbox" data-feld="haus_enthaelt_wb" data-oben="1"/>
-            <span>Wallbox</span>
+            <span>${T('Wallbox')}</span>
           </div>
           <div class="ed-row ed-check">
             <input type="checkbox" data-feld="haus_enthaelt_neben" data-oben="1"/>
-            <span>Nebenhaus</span>
+            <span>${T('Nebenhaus')}</span>
           </div>
         </div>
         <div class="ed-group">
-          <h3>Entitaeten</h3>
+          <h3>${T('Entitaeten')}</h3>
           ${zeilen}
         </div>
-        <p class="ed-note">Leere Felder bleiben in der Karte auf zwei Strichen stehen.
-        Ein roter Rahmen bedeutet, dass es diese Entitaet nicht gibt.</p>
+        <p class="ed-note">${T('Leere Felder bleiben in der Karte auf zwei Strichen stehen.\n        Ein roter Rahmen bedeutet, dass es diese Entitaet nicht gibt.')}</p>
         <datalist id="lpv-entities"></datalist>
       </div>`;
 
@@ -820,8 +903,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "lutarym-pv-card",
   name: "Photovoltaik Map by Lutarym",
-  description:
-    "Anlagenschema der Photovoltaik mit Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug und Netzanschluss.",
+  get description() { return T('Anlagenschema der Photovoltaik mit Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug und Netzanschluss.'); },
   preview: true,
 });
 
