@@ -1,5 +1,7 @@
 # Lutarym PV Card
 
+![Vorschau der Karte mit Beispieldaten](docs/preview.png)
+
 Home Assistant Lovelace Card für Photovoltaik-Anlagen mit Fronius Wechselrichter, Batteriespeicher und animierten Datenflüssen.
 
 **Version 2.1.0**
@@ -44,77 +46,50 @@ Die Card zeigt in Echtzeit:
 
 ## Konfiguration
 
-Basis-YAML für die Card:
+Am einfachsten geht es über den Editor der Karte. In YAML stehen die Sensoren unter `entities`:
 
 ```yaml
 type: custom:lutarym-pv-card
+title: Photovoltaik
+entities:
+  pv_power: sensor.pv_leistung
+  inverter_power: sensor.wechselrichter_leistung
+  battery_soc: sensor.batterie_ladestand
+  battery_power: sensor.batterie_leistung
+  grid_import: sensor.netzbezug
+  grid_export: sensor.netzeinspeisung
+  meter_total: sensor.zaehlerstand
+  heatpump_power: sensor.waermepumpe_leistung
+  wattpilot_power: sensor.wallbox_leistung
+  wattpilot_car: binary_sensor.fahrzeug_verbunden
+  house_power: sensor.hausverbrauch
+  secondary_power: sensor.nebenhaus_leistung
 ```
 
-Alle Sensoren werden automatisch erkannt. Falls nötig, können Entitäten manuell zugewiesen werden:
+| Eintrag unter `entities` | Bedeutung |
+|---|---|
+| `pv_power` | Leistung der Dachanlage in W |
+| `inverter_power` | Ausgangsleistung des Wechselrichters in W |
+| `battery_soc` | Ladestand der Batterie in Prozent |
+| `battery_power` | Batterieleistung in W, positiv lädt, negativ entlädt |
+| `grid_import` | Bezug aus dem Netz in W |
+| `grid_export` | Einspeisung ins Netz in W |
+| `meter_total` | Zählerstand in kWh |
+| `heatpump_power` | Leistung der Wärmepumpe in W |
+| `wattpilot_power` | Ladeleistung der Wallbox in W |
+| `wattpilot_car` | Optional: Sensor, ob ein Fahrzeug verbunden ist |
+| `house_power` | Summe aller Verbraucher im Haus in W |
+| `secondary_power` | Leistung des Nebenhauses in W |
+| `other_power` | Optional: übrige Verbraucher in W, sonst wird der Rest berechnet |
 
-```yaml
-type: custom:lutarym-pv-card
-fronius_pv_power: sensor.fronius_pv_power
-fronius_power_real: sensor.fronius_power_real
-fronius_efficiency: sensor.fronius_efficiency
-wattpilot_power: sensor.wattpilot_power
-wattpilot_status: sensor.wattpilot_status
-heatpump_power: sensor.heatpump_power
-heatpump_status: sensor.heatpump_status
-battery_capacity: sensor.battery_soc
-battery_power: sensor.battery_power
-battery_mode: sensor.battery_mode
-imsys_power: sensor.imsys_power
-imsys_total: sensor.imsys_total
-other_consumers_power: sensor.other_consumers_power
-secondary_house_power: sensor.secondary_house_power
-secondary_house_today: sensor.secondary_house_today
-secondary_house_temperature: sensor.secondary_house_temperature
-grid_import_power: sensor.grid_import_power
-grid_export_power: sensor.grid_export_power
-grid_import_total: sensor.grid_import_total
-grid_export_total: sensor.grid_export_total
-```
-
-## Erforderliche Sensoren
-
-Mindestens folgende Entitäten sollten vorhanden sein:
-
-### Fronius
-- `sensor.fronius_pv_power` - PV-Leistung in W
-- `sensor.fronius_power_real` - Wirkleistung des Wechselrichters
-- `sensor.fronius_efficiency` - Effizienz in %
-
-### Batterie
-- `sensor.battery_soc` - Ladezustand (State of Charge) in %
-- `sensor.battery_power` - Lade-/Entladeleistung in W
-- `sensor.battery_mode` - Aktueller Betriebsmodus
-
-### Wattpilot (Wallbox)
-- `sensor.wattpilot_power` - Ladeleistung in W
-- `sensor.wattpilot_status` - Status (Bereit, Laden, etc.)
-
-### Wärmepumpe (Shelly PM)
-- `sensor.heatpump_power` - Leistungsaufnahme in W
-- `sensor.heatpump_status` - Status (An/Aus)
-
-### Imsys Stromzähler
-- `sensor.imsys_power` - Aktuelle Leistung in W
-- `sensor.imsys_total` - Gesamtverbrauch in kWh
-
-### Sonstige Verbraucher
-- `sensor.other_consumers_power` - Leistung in W
-
-### Nebenhaus (Shelly PM)
-- `sensor.secondary_house_power` - Verbrauch in W
-- `sensor.secondary_house_today` - Tagesverbrauch in kWh
-- `sensor.secondary_house_temperature` - Temperatur in °C (optional)
-
-### Stromzähler / Netz
-- `sensor.grid_import_power` - Bezug aus dem Netz in W
-- `sensor.grid_export_power` - Einspeisung ins Netz in W
-- `sensor.grid_import_total` - Gesamtbezug in kWh
-- `sensor.grid_export_total` - Gesamteinspeisung in kWh
+| Option | Standard | Bedeutung |
+|---|---|---|
+| `title` | Photovoltaik | Überschrift der Karte |
+| `schwelle` | 15 | Ab dieser Leistung in W zeigt die Karte einen Energiefluss |
+| `wallbox_max` | 11000 | Höchste Ladeleistung der Wallbox in W |
+| `haus_enthaelt_wp` | true | `house_power` enthält die Wärmepumpe |
+| `haus_enthaelt_wb` | true | `house_power` enthält die Wallbox |
+| `haus_enthaelt_neben` | true | `house_power` enthält das Nebenhaus |
 
 ## Was die Card zeigt
 
