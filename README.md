@@ -30,7 +30,7 @@ Die Card zeigt in Echtzeit:
 ### Über HACS
 
 1. HACS öffnen → drei Punkte oben rechts → **Benutzerdefinierte Repositories**
-2. Repository-URL eingeben: `https://github.com/Lutarym/lutarym-pv-card`
+2. Repository-URL eingeben: `https://github.com/Lutarym/Photovoltaik-Map-by-Lutarym`
 3. Kategorie: **Dashboard**
 4. Suchen und installieren
 5. Browser-Cache leeren
@@ -178,4 +178,4 @@ MIT, 2025 Lutarym
 
 ## Support
 
-Fehler und Verbesserungen bitte im [GitHub-Repository](https://github.com/Lutarym/lutarym-pv-card) melden.
+Fehler und Verbesserungen bitte im [GitHub-Repository](https://github.com/Lutarym/Photovoltaik-Map-by-Lutarym) melden.

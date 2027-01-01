@@ -111,4 +111,4 @@ Die Card wird bei jeder Zustandsänderung in Home Assistant aufgerufen (`set has
 
 ## Kontakt
 
-Issues und Pull Requests sind willkommen im [GitHub-Repository](https://github.com/Lutarym/lutarym-pv-card).
+Issues und Pull Requests sind willkommen im [GitHub-Repository](https://github.com/Lutarym/Photovoltaik-Map-by-Lutarym).
