@@ -5,7 +5,7 @@
  * Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug,
  * Waermepumpe, Nebenhaus, Netzanschluss.
  *
- * Version: 2.0.0
+ * Version: 2.1.0
  */
 
 const PV_CARD_VERSION = "2.1.0";

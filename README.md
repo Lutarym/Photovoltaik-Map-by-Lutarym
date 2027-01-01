@@ -2,7 +2,7 @@
 
 Home Assistant Lovelace Card für Photovoltaik-Anlagen mit Fronius Wechselrichter, Batteriespeicher und animierten Datenflüssen.
 
-**Version 1.0.0**
+**Version 2.1.0**
 
 ## Übersicht
 
