@@ -9,7 +9,7 @@ lutarym-pv-card/
 ├── README.md                   # Benutzer-Dokumentation
 ├── GITHUB.md                   # Entwickler-Dokumentation
 ├── hacs.json                   # HACS-Metadaten
-├── LICENSE                     # MIT-Lizenz
+├── LICENSE                     # GPL-3.0
 └── .gitignore
 ```
 
@@ -105,7 +105,7 @@ Die Card wird bei jeder Zustandsänderung in Home Assistant aufgerufen (`set has
 
 ## Lizenz und Attribution
 
-- **Lizenz:** MIT
+- **Lizenz:** GPL-3.0
 - **Autor:** Lutarym
 - **Inspiriert von:** Lutarym Wärmepumpen Card
 

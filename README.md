@@ -174,7 +174,7 @@ Prüfen Sie in Home Assistant unter Einstellungen → Geräte und Dienste → En
 
 ## Lizenz
 
-MIT, 2025 Lutarym
+© 2025 Lutarym. GNU General Public License v3.0 (GPL-3.0), siehe [LICENSE](LICENSE).
 
 ## Support
 
