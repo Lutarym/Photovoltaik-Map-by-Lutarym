@@ -6,7 +6,7 @@
 
 Fronius のインバーター、蓄電池、アニメーションのエネルギーフローを備えた太陽光発電システム用の Home Assistant Lovelace カードです。
 
-**Version 2.1.0**
+**Version 2.2.0**
 
 ## 概要
 

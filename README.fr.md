@@ -6,7 +6,7 @@
 
 Carte Lovelace pour Home Assistant destinée aux installations photovoltaïques avec onduleur Fronius, batterie et flux d’énergie animés.
 
-**Version 2.1.0**
+**Version 2.2.0**
 
 ## Vue d’ensemble
 
