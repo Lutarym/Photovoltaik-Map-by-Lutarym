@@ -1,5 +1,5 @@
 /**
- * Lutarym PV Card
+ * Photovoltaik Map by Lutarym
  *
  * Photovoltaik-Anlagenschema mit gezeichneten Geraeten:
  * Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug,
@@ -819,7 +819,7 @@ customElements.define("lutarym-pv-card-editor", LutarymPvCardEditor);
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "lutarym-pv-card",
-  name: "Lutarym PV",
+  name: "Photovoltaik Map by Lutarym",
   description:
     "Anlagenschema der Photovoltaik mit Dachanlage, Wechselrichter, Batterieturm, Wallbox mit Fahrzeug und Netzanschluss.",
   preview: true,

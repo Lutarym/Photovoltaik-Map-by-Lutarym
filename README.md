@@ -1,4 +1,4 @@
-# Lutarym PV Card
+# Photovoltaik Map by Lutarym
 
 ![Vorschau der Karte mit Beispieldaten](docs/preview.png)
 
